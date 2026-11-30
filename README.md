@@ -5,6 +5,11 @@ FastEmbed and Qdrant Local, retrieves relevant excerpts, and asks Groq for an
 answer. Embeddings and the vector database run locally; LLM requests are sent
 to Groq.
 
+## Team workflow
+
+For repository setup, task selection, implementation, testing, Docker spikes,
+and pull requests, read the [Team Member Guide](docs/MEMBER_GUIDE.md).
+
 ## Setup (Windows PowerShell)
 
 From this directory:

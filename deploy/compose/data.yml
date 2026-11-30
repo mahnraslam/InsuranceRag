@@ -1,0 +1,122 @@
+name: insurance-rag
+
+networks:
+  rag_data:
+    driver: bridge
+
+volumes:
+  qdrant_node1:
+  qdrant_node2:
+  qdrant_node3:
+  postgres_data:
+  rabbitmq_data:
+
+services:
+  qdrant-node1:
+    image: qdrant/qdrant:v1.12.4
+    hostname: qdrant-node1
+    networks: [rag_data]
+    volumes:
+      - qdrant_node1:/qdrant/storage
+    ports:
+      - "6333:6333"
+    environment:
+      QDRANT__CLUSTER__ENABLED: "true"
+      QDRANT__CLUSTER__P2P__PORT: "6335"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:6333/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  qdrant-node2:
+    image: qdrant/qdrant:v1.12.4
+    hostname: qdrant-node2
+    networks: [rag_data]
+    volumes:
+      - qdrant_node2:/qdrant/storage
+    environment:
+      QDRANT__CLUSTER__ENABLED: "true"
+      QDRANT__CLUSTER__P2P__PORT: "6335"
+      QDRANT__CLUSTER__BOOTSTRAP: "http://qdrant-node1:6335"
+    depends_on:
+      qdrant-node1:
+        condition: service_healthy
+
+  qdrant-node3:
+    image: qdrant/qdrant:v1.12.4
+    hostname: qdrant-node3
+    networks: [rag_data]
+    volumes:
+      - qdrant_node3:/qdrant/storage
+    environment:
+      QDRANT__CLUSTER__ENABLED: "true"
+      QDRANT__CLUSTER__P2P__PORT: "6335"
+      QDRANT__CLUSTER__BOOTSTRAP: "http://qdrant-node1:6335"
+    depends_on:
+      qdrant-node1:
+        condition: service_healthy
+
+  qdrant-init:
+    build:
+      context: ../..
+      dockerfile: services/qdrant-init/Dockerfile
+    networks: [rag_data]
+    environment:
+      QDRANT_URL: http://qdrant-node1:6333
+    depends_on:
+      qdrant-node1:
+        condition: service_healthy
+      qdrant-node2:
+        condition: service_started
+      qdrant-node3:
+        condition: service_started
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    networks: [rag_data]
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../services/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    networks: [rag_data]
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ../../deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ../../deploy/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    networks: [rag_data]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

@@ -1,0 +1,25 @@
+{
+  "users": [
+    {"name": "guest", "password_hash": "", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": ["administrator"]}
+  ],
+  "vhosts": [
+    {"name": "/"}
+  ],
+  "permissions": [
+    {"user": "guest", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*"}
+  ],
+  "queues": [
+    {"name": "ingestion.retry", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "ingestion.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
+    {
+      "name": "ingestion.jobs",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "ingestion.retry"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{"id":"q001","category":"simple_factual","question":"P0 scaffold question 1","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q002","category":"simple_factual","question":"P0 scaffold question 2","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q003","category":"simple_factual","question":"P0 scaffold question 3","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q004","category":"simple_factual","question":"P0 scaffold question 4","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q005","category":"simple_factual","question":"P0 scaffold question 5","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q006","category":"simple_factual","question":"P0 scaffold question 6","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q007","category":"simple_factual","question":"P0 scaffold question 7","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q008","category":"simple_factual","question":"P0 scaffold question 8","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q009","category":"simple_factual","question":"P0 scaffold question 9","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q010","category":"simple_factual","question":"P0 scaffold question 10","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q011","category":"simple_factual","question":"P0 scaffold question 11","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q012","category":"simple_factual","question":"P0 scaffold question 12","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q013","category":"simple_factual","question":"P0 scaffold question 13","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q014","category":"simple_factual","question":"P0 scaffold question 14","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q015","category":"simple_factual","question":"P0 scaffold question 15","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q016","category":"complex_conditional","question":"P0 scaffold question 16","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q017","category":"complex_conditional","question":"P0 scaffold question 17","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q018","category":"complex_conditional","question":"P0 scaffold question 18","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q019","category":"complex_conditional","question":"P0 scaffold question 19","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q020","category":"complex_conditional","question":"P0 scaffold question 20","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q021","category":"complex_conditional","question":"P0 scaffold question 21","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q022","category":"complex_conditional","question":"P0 scaffold question 22","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q023","category":"complex_conditional","question":"P0 scaffold question 23","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q024","category":"complex_conditional","question":"P0 scaffold question 24","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q025","category":"complex_conditional","question":"P0 scaffold question 25","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q026","category":"cross_document","question":"P0 scaffold question 26","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q027","category":"cross_document","question":"P0 scaffold question 27","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q028","category":"cross_document","question":"P0 scaffold question 28","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q029","category":"cross_document","question":"P0 scaffold question 29","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q030","category":"cross_document","question":"P0 scaffold question 30","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q031","category":"cross_document","question":"P0 scaffold question 31","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q032","category":"cross_document","question":"P0 scaffold question 32","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q033","category":"cross_document","question":"P0 scaffold question 33","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q034","category":"cross_document","question":"P0 scaffold question 34","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q035","category":"cross_document","question":"P0 scaffold question 35","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q036","category":"exclusions_limitations","question":"P0 scaffold question 36","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q037","category":"exclusions_limitations","question":"P0 scaffold question 37","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q038","category":"exclusions_limitations","question":"P0 scaffold question 38","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q039","category":"exclusions_limitations","question":"P0 scaffold question 39","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q040","category":"exclusions_limitations","question":"P0 scaffold question 40","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q041","category":"unanswerable","question":"P0 scaffold in-domain unanswerable 1","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q042","category":"unanswerable","question":"P0 scaffold in-domain unanswerable 2","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q043","category":"unanswerable","question":"P0 scaffold in-domain unanswerable 3","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q044","category":"unanswerable","question":"P0 scaffold in-domain unanswerable 4","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q045","category":"unanswerable","question":"P0 scaffold in-domain unanswerable 5","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q046","category":"irrelevant","question":"P0 scaffold irrelevant 1","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q047","category":"irrelevant","question":"P0 scaffold irrelevant 2","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q048","category":"irrelevant","question":"P0 scaffold irrelevant 3","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q049","category":"irrelevant","question":"P0 scaffold irrelevant 4","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}
+{"id":"q050","category":"irrelevant","question":"P0 scaffold irrelevant 5","answer":"PENDING_HUMAN_VERIFICATION","reference_contexts":[]}

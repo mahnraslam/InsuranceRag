@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: python -m ruff check .
+        language: system
+        types: [python]
+      - id: redaction
+        name: redaction
+        entry: python tools/redaction_check.py --root .
+        language: system
+        pass_filenames: false

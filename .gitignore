@@ -2,4 +2,9 @@
 .venv/
 qdrant_local/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
 *.py[cod]
+reports/
+eval/results/
+loadtest/results/

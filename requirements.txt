@@ -2,3 +2,6 @@ qdrant-client[fastembed]
 openai
 python-dotenv
 pypdf
+fastapi
+uvicorn
+structlog
