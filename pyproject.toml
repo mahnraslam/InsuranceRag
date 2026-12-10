@@ -15,6 +15,7 @@ addopts = "-ra"
 testpaths = ["tests"]
 markers = [
   "req(id): traceability marker for a PLAN/ACCEPTANCE requirement sub-criterion",
+  "integration: tests requiring external resources or real model weights",
 ]
 
 [tool.ruff]
