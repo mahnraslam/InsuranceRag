@@ -32,11 +32,25 @@ def main() -> None:
                     distance=models.Distance.COSINE,
                 )
             },
+            sparse_vectors_config={
+                "sparse": models.SparseVectorParams(
+                    index=models.SparseIndexParams(on_disk=False),
+                    modifier=models.Modifier.IDF,
+                )
+            },
             shard_number=3,
             replication_factor=2,
             write_consistency_factor=1,
             hnsw_config=models.HnswConfigDiff(m=16, ef_construct=128),
         )
+    else:
+        collection_info = client.get_collection(collection)
+        sparse_vectors = collection_info.config.params.sparse_vectors or {}
+        if "sparse" not in sparse_vectors:
+            raise RuntimeError(
+                f"Collection {collection!r} exists without the reserved sparse vector. "
+                "Create a replacement collection and switch the live alias after reindexing."
+            )
 
     aliases = {alias.alias_name: alias.collection_name for alias in client.get_aliases().aliases}
     if aliases.get("policies_live") != collection:

@@ -236,7 +236,7 @@ The response contains the answer, citations, usage, per-stage timings, and reque
 ### Data platform
 
 - Qdrant has three nodes, three shards, and replication factor two.
-- Named collection vectors use `dense`; sparse-search support is reserved for future hybrid search.
+- Dense search uses the named `dense` vector; the named sparse vector is reserved for future hybrid search and uses Qdrant's IDF modifier.
 - The `policies_live` alias points to the active collection. Reindexing can prepare a replacement collection and switch aliases atomically.
 - Postgres is the ingestion registry. It stores deduplication hashes, document versions, status, and failure details.
 - RabbitMQ carries ingestion jobs and provides retry and DLQ queues.
@@ -365,19 +365,19 @@ P1 starts with `T-P1-01`, S1. Do not build Qdrant-dependent P1 work until S1 has
 Start the data stack:
 
 ```powershell
-docker compose -f deploy/compose/data.yml config
-docker compose -f deploy/compose/data.yml up -d
-docker compose -f deploy/compose/data.yml ps
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml config
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml up -d
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml ps
 ```
 
 Run the Qdrant spike:
 
 ```powershell
-docker compose -f deploy/compose/data.yml up -d qdrant-node1 qdrant-node2 qdrant-node3
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml up -d qdrant-node1 qdrant-node2 qdrant-node3
 python tools/spikes/qdrant_cluster_check.py
-docker stop insurance-rag-qdrant-node2
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml stop qdrant-node2
 python tools/spikes/qdrant_cluster_check.py --expect-node-loss
-docker start insurance-rag-qdrant-node2
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml start qdrant-node2
 ```
 
 Record host specs, RAM, peer count, shard count, replication factor, node-loss timeline, and verdict in `reports/spikes/S1.md`.
@@ -393,7 +393,7 @@ If D04 fails:
 P1 tests:
 
 ```powershell
-docker compose -f deploy/compose/data.yml run --rm qdrant-init
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml run --rm qdrant-init
 python -m pytest -q tests/integration/test_registry.py
 python -m pytest -q tests/integration/test_ingestion_queue.py
 python -m pytest -q tests/integration/test_qdrant_cluster.py
@@ -402,10 +402,10 @@ python -m pytest -q tests/integration/test_qdrant_cluster.py
 Stop the stack when finished:
 
 ```powershell
-docker compose -f deploy/compose/data.yml down
+docker compose -p insurance-rag-dev -f deploy/compose/data.yml down
 ```
 
-Use `down -v` only when intentionally deleting local test data; this removes persistent volumes.
+Use `down -v` only when intentionally deleting local test data; this removes persistent volumes. The project name isolates the data stack from other Compose projects.
 
 ## 8. Commit and handoff
 
