@@ -16,8 +16,16 @@ def _score(name: str, default: float) -> float:
     return value
 
 
+def _choice(name: str, default: int, choices: set[int]) -> int:
+    value = int(os.getenv(name, str(default)))
+    if value not in choices:
+        raise ValueError(f"{name} must be one of {sorted(choices)}")
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
+    log_level: str = "INFO"
     groq_api_key: str = ""
     groq_model: str = ""
     api_key: str = ""
@@ -34,10 +42,18 @@ class Settings:
     llm_base_url: str = "http://mock-llm:8080/v1"
     llm_api_key: str = ""
     llm_model: str = "mock"
+    pdf_min_chars_per_page: int = 20
+    embedding_batch_url: str = "http://embedding-batch:8000"
+    raw_docs_path: str = "/data/raw_docs"
+    max_upload_bytes: int = 25 * 1024 * 1024
+    chunk_size: int = 512
+    chunk_overlap: int = 10
+    embedding_batch_size: int = 16
 
 
 def from_env() -> Settings:
     return Settings(
+        log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",
         groq_api_key=os.getenv("GROQ_API_KEY", ""),
         groq_model=os.getenv("GROQ_MODEL", ""),
         api_key=os.getenv("API_KEY", ""),
@@ -58,4 +74,14 @@ def from_env() -> Settings:
         llm_base_url=os.getenv("LLM_BASE_URL", "http://mock-llm:8080/v1").rstrip("/"),
         llm_api_key=os.getenv("LLM_API_KEY", os.getenv("GROQ_API_KEY", "")),
         llm_model=os.getenv("LLM_MODEL", os.getenv("GROQ_MODEL", "mock")),
+        pdf_min_chars_per_page=_positive_int("PDF_MIN_CHARS_PER_PAGE", 20),
+        embedding_batch_url=os.getenv(
+            "EMBEDDING_BATCH_URL",
+            "http://embedding-batch:8000",
+        ).rstrip("/"),
+        raw_docs_path=os.getenv("RAW_DOCS_PATH", "/data/raw_docs"),
+        max_upload_bytes=_positive_int("MAX_UPLOAD_BYTES", 25 * 1024 * 1024),
+        chunk_size=_choice("CHUNK_SIZE", 512, {256, 512}),
+        chunk_overlap=_choice("CHUNK_OVERLAP", 10, {0, 10, 20}),
+        embedding_batch_size=_positive_int("EMBEDDING_BATCH_SIZE", 16),
     )

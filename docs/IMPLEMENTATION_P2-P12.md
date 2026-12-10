@@ -237,7 +237,7 @@ R01.a, R01.b tagged tests pass
 5/5 policy PDFs parsed with per-page text
 ```
 
-`parse_pdf(path) -> ParsedDocument(pages=[PageText(number, text)])` using `pypdf`. Raise typed, permanent errors: `EncryptedPdfError`, `EmptyPdfError`, `CorruptPdfError`, `ScannedNoTextError` (average characters per page below a configurable threshold; the threshold is **provisional**, pick it after looking at the real PDFs). Unit-test fixtures are generated in code (valid, truncated, non-PDF bytes, encrypted, blank pages); do not commit binary fixtures. Page numbers are 1-based and match the PDF page the reviewer cites in the benchmark.
+`parse_pdf(path) -> ParsedDocument(pages=[PageText(number, text)])` using `pypdf`. For pages below the configurable text threshold, use RapidOCR on PDFium-rendered page images (D26); if the document remains below the threshold, raise `ScannedNoTextError`. Raise typed, permanent errors: `EncryptedPdfError`, `EmptyPdfError`, `CorruptPdfError`, `ScannedNoTextError`. Unit-test fixtures are generated in code (valid, truncated, non-PDF bytes, encrypted, blank pages); do not commit binary fixtures. Page numbers are 1-based and match the PDF page the reviewer cites in the benchmark.
 
 ### T-P3-02  Cleaner and parsing inspection
 

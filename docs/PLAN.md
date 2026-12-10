@@ -246,6 +246,7 @@ Upload → SHA-256 → atomic claim in Postgres (`INSERT … ON CONFLICT DO NOTH
 | D23 | Dataset: UBL policy-wording PDFs from the instructor-approved snapshot; `data/manifest.json` (URL, SHA-256, size, doc_type) committed; fetch script verifies hashes | R12 reproducibility |
 | D24 | Requirement sub-criteria live in `ACCEPTANCE_*.md`; tests are tagged `@pytest.mark.req("Rxx.y")`; `tools/trace_check.py` reports coverage | Makes spec→test traceability mechanical instead of promised |
 | D25 | Spec precision is just-in-time: acceptance criteria are written one phase ahead; provisional decisions are confirmed by a spike before dependent work | Avoids over-specifying what is not yet learned |
+| D26 | Use RapidOCR with PDFium only for pages with insufficient `pypdf` text; scans still below threshold fail as `ScannedNoTextError` | Index the approved scanned policy PDFs while retaining explicit failure handling |
 
 ### 4.1 Provisional decisions (confirm by spike — §6.1)
 

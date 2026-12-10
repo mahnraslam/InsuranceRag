@@ -9,6 +9,10 @@ networks:
   rag_data:
     driver: bridge
 
+volumes:
+  raw_docs:
+  fastembed_cache:
+
 x-embedding-resources: &embedding-resources
   deploy:
     resources:
@@ -49,3 +53,92 @@ services:
     environment:
       EMBEDDING_MODE: batch
       SERVICE_NAME: embedding-batch
+    volumes:
+      - fastembed_cache:/app/.cache/fastembed
+
+  ingestion-api:
+    build:
+      context: .
+      dockerfile: services/ingestion/Dockerfile
+    command: ["python", "-m", "services.ingestion.api"]
+    restart: unless-stopped
+    environment:
+      API_KEY: ${API_KEY:-}
+      POSTGRES_DSN: ${POSTGRES_DSN:-postgresql://rag:rag@postgres:5432/rag}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant-node1:6333}
+      RAW_DOCS_PATH: /data/raw_docs
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [rag_app, rag_data]
+    volumes:
+      - raw_docs:/data/raw_docs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 512M
+
+  ingestion-worker:
+    build:
+      context: .
+      dockerfile: services/ingestion/Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_DSN: ${POSTGRES_DSN:-postgresql://rag:rag@postgres:5432/rag}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant-node1:6333}
+      EMBEDDING_BATCH_URL: http://embedding-batch:8000
+      RAW_DOCS_PATH: /data/raw_docs
+      CHUNK_SIZE: ${CHUNK_SIZE:-512}
+      CHUNK_OVERLAP: ${CHUNK_OVERLAP:-10}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
+      PDF_MIN_CHARS_PER_PAGE: ${PDF_MIN_CHARS_PER_PAGE:-20}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [rag_app, rag_data]
+    volumes:
+      - raw_docs:/data/raw_docs
+      - fastembed_cache:/app/.cache/fastembed
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      qdrant-init:
+        condition: service_completed_successfully
+      embedding-batch:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 1G

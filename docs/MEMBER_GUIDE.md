@@ -409,7 +409,34 @@ docker compose -p insurance-rag-dev -f deploy/compose/data.yml down
 
 Use `down -v` only when intentionally deleting local test data; this removes persistent volumes. The project name isolates the data stack from other Compose projects.
 
-## 8. Commit and handoff
+## 8. P3 offline ingestion workflow
+
+The root `docker-compose.yml` includes the data services and adds the embedding
+and ingestion tiers. Keep the ingestion API private by default. For local bulk
+uploads, set a non-empty `API_KEY` in the root `.env` and opt into the loopback
+port override:
+
+```powershell
+docker compose -f docker-compose.yml -f deploy/compose/dev.yml up -d --build --scale ingestion-worker=2
+docker compose -f docker-compose.yml -f deploy/compose/dev.yml ps
+python tools/ingest_bulk.py --manifest data/manifest.json --api http://localhost:8000
+python tools/reindex.py --chunk-size 512 --overlap 10 --dry-run
+```
+
+`ingest_bulk.py` verifies manifest hashes before uploading and writes
+`reports/ingestion/inventory.md` after the documents reach a terminal status.
+The host-side API port override supports one API replica; scale the API only
+when it is behind an internal load balancer. To run the destructive-free
+reindex build (which creates a new collection and atomically swaps
+`policies_live`), execute it in a container that has the shared raw-doc volume:
+
+```powershell
+docker compose exec ingestion-worker python tools/reindex.py --chunk-size 512 --overlap 10
+```
+
+Do not delete the previous Qdrant collection after an alias swap.
+
+## 9. Commit and handoff
 
 Before committing:
 

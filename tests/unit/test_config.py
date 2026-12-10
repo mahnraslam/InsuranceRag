@@ -39,3 +39,36 @@ def test_config_rejects_unsafe_limits(monkeypatch):
         assert "MAX_INFLIGHT" in str(exc)
     else:
         raise AssertionError("Expected invalid MAX_INFLIGHT to be rejected")
+
+
+def test_config_loads_and_validates_pdf_text_threshold(monkeypatch):
+    monkeypatch.setenv("PDF_MIN_CHARS_PER_PAGE", "35")
+    assert from_env().pdf_min_chars_per_page == 35
+
+    monkeypatch.setenv("PDF_MIN_CHARS_PER_PAGE", "0")
+    try:
+        from_env()
+    except ValueError as exc:
+        assert "PDF_MIN_CHARS_PER_PAGE" in str(exc)
+    else:
+        raise AssertionError("Expected invalid PDF_MIN_CHARS_PER_PAGE to be rejected")
+
+
+def test_config_loads_ingestion_settings_and_validates_chunk_choices(monkeypatch):
+    monkeypatch.setenv("CHUNK_SIZE", "256")
+    monkeypatch.setenv("CHUNK_OVERLAP", "20")
+    monkeypatch.setenv("EMBEDDING_BATCH_SIZE", "8")
+    monkeypatch.setenv("MAX_UPLOAD_BYTES", "1024")
+    settings = from_env()
+    assert settings.chunk_size == 256
+    assert settings.chunk_overlap == 20
+    assert settings.embedding_batch_size == 8
+    assert settings.max_upload_bytes == 1024
+
+    monkeypatch.setenv("CHUNK_SIZE", "1024")
+    try:
+        from_env()
+    except ValueError as exc:
+        assert "CHUNK_SIZE" in str(exc)
+    else:
+        raise AssertionError("Unsupported chunk size was accepted")
