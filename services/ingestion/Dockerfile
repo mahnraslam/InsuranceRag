@@ -8,6 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     EMBEDDING_MODEL_NAME=BAAI/bge-small-en-v1.5 \
     PDF_MIN_CHARS_PER_PAGE=20
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglib2.0-0 \
+    libgl1 \
+    libxcb1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --no-cache-dir \
     fastapi==0.166.0 \
     uvicorn==0.56.0 \

@@ -35,20 +35,26 @@ def inspect(directory: Path, output: Path) -> None:
         "Automated extraction inspection. OCR-derived wording still requires human review.",
         "",
         (
-            "| PDF | Pages | Avg chars/page | OCR pages | Repeated header/footer "
-            "candidates | Table-like pages |"
+            "| PDF | Pages | Avg chars/page | OCR attempted | OCR succeeded | "
+            "Repeated header/footer candidates | Table-like pages |"
         ),
-        "|---|---:|---:|---|---|---|",
+        "|---|---:|---:|---|---|---|---|",
     ]
     for path in pdf_paths:
         parsed = parse_pdf(path)
         average_chars = sum(len(page.text) for page in parsed.pages) / len(parsed.pages)
         edge_lines = sorted(repeated_edge_lines(parsed.pages))
-        ocr_pages = [str(page.number) for page in parsed.pages if page.ocr_used]
+        ocr_attempted_pages = [
+            str(page.number) for page in parsed.pages if page.ocr_attempted
+        ]
+        ocr_succeeded_pages = [
+            str(page.number) for page in parsed.pages if page.ocr_used
+        ]
         table_pages = _table_like_pages(parsed.pages)
         rows.append(
             f"| {path.name} | {len(parsed.pages)} | {average_chars:.1f} | "
-            f"{', '.join(ocr_pages) or 'none'} | "
+            f"{', '.join(ocr_attempted_pages) or 'none'} | "
+            f"{', '.join(ocr_succeeded_pages) or 'none'} | "
             f"{'; '.join(edge_lines) or 'none'} | "
             f"{', '.join(map(str, table_pages)) or 'none'} |"
         )

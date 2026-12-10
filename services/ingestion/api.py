@@ -29,6 +29,8 @@ from libs.ragcommon.registry import (
     get_document,
     list_documents,
     release_claim,
+    requeue_document,
+    restore_retry_claim,
 )
 from libs.ragcommon.service import (
     error_response,
@@ -240,6 +242,7 @@ def create_app(
                         error=str(exc),
                     )
                     release_claim(connection, doc_key, doc_version)
+                    connection.commit()
                     claim_committed = False
                     if created_target:
                         raw_path.unlink(missing_ok=True)
@@ -319,6 +322,120 @@ def create_app(
                     "request_id": request_id,
                 }
             )
+        )
+
+    @app.post("/v1/documents/{doc_key}/retry")
+    def retry_document(
+        request: Request,
+        doc_key: str,
+        doc_version: int | None = Query(default=None, ge=1),
+        allow_stale_processing: bool = Query(default=False),
+        stale_after_seconds: int = Query(default=300, ge=60, le=86400),
+    ) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "")
+        if not authorized(request):
+            return error_response(401, "unauthorized", "Valid X-API-Key required", request_id)
+
+        with dependencies.connection_factory() as connection:
+            record = get_document(connection, doc_key, doc_version)
+            if record is None:
+                return error_response(404, "document_not_found", "Document not found", request_id)
+            if not record.raw_path or not Path(record.raw_path).is_file():
+                return error_response(
+                    409,
+                    "raw_file_missing",
+                    "Original raw PDF is missing; cannot retry",
+                    request_id,
+                )
+            if record.status == "indexed":
+                return error_response(
+                    409,
+                    "invalid_status",
+                    "Indexed documents cannot be retried",
+                    request_id,
+                )
+            if record.status == "claimed":
+                return error_response(
+                    409,
+                    "invalid_status",
+                    "Document is already queued for processing",
+                    request_id,
+                )
+            if record.status == "processing" and not allow_stale_processing:
+                return error_response(
+                    409,
+                    "document_processing",
+                    "Document is currently processing; pass allow_stale_processing=true if stuck",
+                    request_id,
+                )
+            previous_status = record.status
+            previous_failure_reason = record.failure_reason
+            if not requeue_document(
+                connection,
+                record.doc_key,
+                record.doc_version,
+                allow_stale_processing=allow_stale_processing,
+                stale_after_seconds=stale_after_seconds,
+            ):
+                return error_response(
+                    409,
+                    "invalid_status",
+                    "Document is not eligible for retry",
+                    request_id,
+                )
+            connection.commit()
+
+            job = {
+                "job_id": str(uuid.uuid4()),
+                "doc_key": record.doc_key,
+                "doc_version": record.doc_version,
+                "sha256": record.sha256,
+                "filename": record.filename,
+                "raw_path": str(record.raw_path),
+                "doc_type": record.doc_type or "unknown",
+                "metadata": {},
+            }
+            try:
+                dependencies.publish_job(job)
+            except Exception as exc:
+                restore_retry_claim(
+                    connection,
+                    record.doc_key,
+                    record.doc_version,
+                    previous_status,
+                    previous_failure_reason,
+                )
+                connection.commit()
+                logger.error(
+                    "ingestion_retry_publish_failed",
+                    request_id=request_id,
+                    doc_key=record.doc_key,
+                    doc_version=record.doc_version,
+                    error=str(exc),
+                )
+                return error_response(
+                    503,
+                    "queue_unavailable",
+                    "Could not queue document for retry",
+                    request_id,
+                )
+
+        logger.info(
+            "ingestion_document_retried",
+            request_id=request_id,
+            doc_key=record.doc_key,
+            doc_version=record.doc_version,
+            sha256=record.sha256,
+        )
+        return JSONResponse(
+            status_code=202,
+            content={
+                "status": "queued",
+                "doc_key": record.doc_key,
+                "doc_version": record.doc_version,
+                "sha256": record.sha256,
+                "request_id": request_id,
+            },
         )
 
     return app

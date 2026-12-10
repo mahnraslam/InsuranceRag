@@ -160,6 +160,39 @@ def supersede_previous(
     )
 
 
+def requeue_document(
+    connection: psycopg.Connection,
+    doc_key: str,
+    doc_version: int,
+    *,
+    allow_stale_processing: bool = False,
+    stale_after_seconds: int = 300,
+) -> bool:
+    if stale_after_seconds < 1:
+        raise ValueError("stale_after_seconds must be positive")
+    row = connection.execute(
+        "SELECT requeue_document(%s, %s, %s, %s)",
+        (doc_key, doc_version, allow_stale_processing, stale_after_seconds),
+    ).fetchone()
+    return bool(row and row[0])
+
+
+def restore_retry_claim(
+    connection: psycopg.Connection,
+    doc_key: str,
+    doc_version: int,
+    previous_status: str,
+    previous_failure_reason: str | None = None,
+) -> bool:
+    if previous_status not in {"failed", "processing"}:
+        raise ValueError("previous_status must be 'failed' or 'processing'")
+    row = connection.execute(
+        "SELECT restore_retry_claim(%s, %s, %s, %s)",
+        (doc_key, doc_version, previous_status, previous_failure_reason),
+    ).fetchone()
+    return bool(row and row[0])
+
+
 def list_documents(
     connection: psycopg.Connection,
     limit: int = 100,

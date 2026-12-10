@@ -208,3 +208,18 @@ def test_worker_requeues_if_retry_publish_fails(tmp_path, monkeypatch):
 def test_job_payload_rejects_missing_required_fields():
     with pytest.raises(PermanentIngestionError):
         IngestionJob.from_payload({})
+
+
+def test_worker_skips_already_failed_document_idempotently(tmp_path, monkeypatch):
+    worker, source = _worker(tmp_path / "raw_docs")
+    monkeypatch.setattr(
+        "services.ingestion.worker.get_document",
+        lambda *_: SimpleNamespace(status="failed", active=False, collection=None),
+    )
+
+    def _should_not_run(*_):
+        raise AssertionError("failed document should not be reprocessed")
+
+    monkeypatch.setattr("services.ingestion.worker.mark_processing", _should_not_run)
+
+    assert worker.process_job(_job(source)) == "failed"

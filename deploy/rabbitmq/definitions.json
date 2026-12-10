@@ -1,6 +1,23 @@
 {
+  "users": [
+    {
+      "name": "guest",
+      "password_hash": "xyh2t1pqYFREMr8+hvGi62u+i/vNwyT4/39lW1EZSao7NNgb",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["administrator"]
+    }
+  ],
   "vhosts": [
     {"name": "/"}
+  ],
+  "permissions": [
+    {
+      "user": "guest",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
   ],
   "queues": [
     {

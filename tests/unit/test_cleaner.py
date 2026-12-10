@@ -29,6 +29,10 @@ def test_clean_page_text_normalizes_unicode_and_whitespace():
     )
 
 
+def test_clean_page_text_strips_unpaired_surrogates():
+    assert clean_page_text("before\ud83d after") == "before after"
+
+
 def test_repeated_edge_lines_validate_threshold_and_avoid_single_page_lines():
     pages = [PageText(1, "A\nbody\nZ"), PageText(2, "A\nother\nZ")]
     assert repeated_edge_lines(pages, 1.0) == {"A", "Z"}

@@ -23,6 +23,7 @@ class PageText:
     number: int
     text: str
     ocr_used: bool = False
+    ocr_attempted: bool = False
 
 
 @dataclass(frozen=True)
@@ -114,14 +115,20 @@ def parse_pdf(
             raise CorruptPdfError(
                 f"OCR failed for PDF {source.name}: {type(exc).__name__}: {exc}"
             ) from exc
-        pages = [
-            PageText(
-                number=page.number,
-                text=ocr_text.get(page.number, page.text).strip() or page.text,
-                ocr_used=page.number in ocr_page_numbers,
+        updated_pages: list[PageText] = []
+        for page in pages:
+            attempted = page.number in ocr_page_numbers
+            extracted_ocr = ocr_text.get(page.number, "").strip() if attempted else ""
+            used = attempted and bool(extracted_ocr)
+            updated_pages.append(
+                PageText(
+                    number=page.number,
+                    text=extracted_ocr or page.text,
+                    ocr_used=used,
+                    ocr_attempted=attempted,
+                )
             )
-            for page in pages
-        ]
+        pages = updated_pages
         average_chars = sum(len(page.text) for page in pages) / len(pages)
     if average_chars < threshold:
         raise ScannedNoTextError(

@@ -144,7 +144,14 @@ def run(args: argparse.Namespace) -> int:
             result["path"] = document["path"]
             jobs.append(result)
             if result["status"] == "duplicate":
-                statuses[document["path"]] = {"status": "duplicate"}
+                doc_resp = client.get(
+                    f"{api.rstrip('/')}/v1/documents/{result['doc_key']}",
+                    headers={"X-API-Key": api_key},
+                )
+                if doc_resp.status_code == 200:
+                    statuses[document["path"]] = doc_resp.json()["document"]
+                else:
+                    statuses[document["path"]] = {"status": "duplicate"}
             else:
                 print(
                     f"queued: {path.name} -> "

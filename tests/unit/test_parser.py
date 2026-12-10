@@ -119,8 +119,53 @@ def test_scanned_page_uses_ocr_and_marks_provenance(tmp_path, monkeypatch):
     result = parse_pdf(source)
 
     assert result.pages == [
-        PageText(number=1, text="Recognized policy wording", ocr_used=True)
+        PageText(
+            number=1,
+            text="Recognized policy wording",
+            ocr_used=True,
+            ocr_attempted=True,
+        )
     ]
+
+
+def test_ocr_fallback_marks_attempted_but_not_used(tmp_path, monkeypatch):
+    source = tmp_path / "mixed.pdf"
+    writer = PdfWriter()
+    page1 = writer.add_blank_page(width=612, height=792)
+    writer.add_blank_page(width=612, height=792)
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page1[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})}
+    )
+    stream = DecodedStreamObject()
+    stream.set_data(
+        b"BT /F1 12 Tf 72 720 Td "
+        b"(Sufficient policy coverage text on page one for threshold.) Tj ET"
+    )
+    page1[NameObject("/Contents")] = writer._add_object(stream)
+    with source.open("wb") as stream_out:
+        writer.write(stream_out)
+
+    monkeypatch.setattr(
+        "services.ingestion.parser._ocr_pages",
+        lambda path, page_numbers: {2: ""},
+    )
+
+    result = parse_pdf(source, min_chars_per_page=10)
+
+    assert result.pages[0].ocr_attempted is False
+    assert result.pages[0].ocr_used is False
+    assert result.pages[1].ocr_attempted is True
+    assert result.pages[1].ocr_used is False
+    assert result.pages[1].text == ""
 
 
 def test_invalid_text_threshold_is_rejected(tmp_path):

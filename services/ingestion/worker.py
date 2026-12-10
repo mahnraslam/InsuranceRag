@@ -140,6 +140,8 @@ class IngestionWorker:
             record = get_document(connection, job.doc_key, job.doc_version)
             if record is None:
                 raise PermanentIngestionError("Document claim was not found in registry")
+            if record.status == "failed":
+                return "failed"
             if record.status == "indexed":
                 self._activate_version(
                     connection,

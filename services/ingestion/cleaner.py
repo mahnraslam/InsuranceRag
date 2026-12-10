@@ -33,7 +33,8 @@ def repeated_edge_lines(
 
 
 def clean_page_text(text: str, repeated_lines: set[str] | None = None) -> str:
-    normalized = unicodedata.normalize("NFKC", text).replace("\x00", " ")
+    safe_text = text.encode("utf-8", errors="ignore").decode("utf-8")
+    normalized = unicodedata.normalize("NFKC", safe_text).replace("\x00", " ")
     normalized = "".join(
         char if char in "\n\r\t" or ord(char) >= 32 else " "
         for char in normalized
@@ -69,6 +70,7 @@ def clean_document(
                 number=page.number,
                 text=clean_page_text(page.text, edge_lines),
                 ocr_used=page.ocr_used,
+                ocr_attempted=page.ocr_attempted,
             )
             for page in document.pages
         ]
