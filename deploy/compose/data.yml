@@ -15,6 +15,7 @@ services:
   qdrant-node1:
     image: qdrant/qdrant:v1.12.4
     hostname: qdrant-node1
+    command: ["./qdrant", "--uri", "http://qdrant-node1:6335"]
     networks: [rag_data]
     volumes:
       - qdrant_node1:/qdrant/storage
@@ -24,7 +25,13 @@ services:
       QDRANT__CLUSTER__ENABLED: "true"
       QDRANT__CLUSTER__P2P__PORT: "6335"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:6333/healthz"]
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ \"$$status\" == *'200 OK'* ]]",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -32,13 +39,13 @@ services:
   qdrant-node2:
     image: qdrant/qdrant:v1.12.4
     hostname: qdrant-node2
+    command: ["./qdrant", "--bootstrap", "http://qdrant-node1:6335"]
     networks: [rag_data]
     volumes:
       - qdrant_node2:/qdrant/storage
     environment:
       QDRANT__CLUSTER__ENABLED: "true"
       QDRANT__CLUSTER__P2P__PORT: "6335"
-      QDRANT__CLUSTER__BOOTSTRAP: "http://qdrant-node1:6335"
     depends_on:
       qdrant-node1:
         condition: service_healthy
@@ -46,13 +53,13 @@ services:
   qdrant-node3:
     image: qdrant/qdrant:v1.12.4
     hostname: qdrant-node3
+    command: ["./qdrant", "--bootstrap", "http://qdrant-node1:6335"]
     networks: [rag_data]
     volumes:
       - qdrant_node3:/qdrant/storage
     environment:
       QDRANT__CLUSTER__ENABLED: "true"
       QDRANT__CLUSTER__P2P__PORT: "6335"
-      QDRANT__CLUSTER__BOOTSTRAP: "http://qdrant-node1:6335"
     depends_on:
       qdrant-node1:
         condition: service_healthy

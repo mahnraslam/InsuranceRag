@@ -100,13 +100,17 @@ Each test tagged with `@pytest.mark.req("Rxx.y")` must be discoverable and rejec
 python tools/trace_check.py
 ```
 
-Expected:
+Expected: one line for every criterion; the status depends on whether a pytest marker exists. At P0, both statuses are valid:
 
 ```text
 R01.a  MISSING
-R01.b  MISSING
+R02.b  COVERED
+...
+R09.b  COVERED
 ...
 R13.b  MISSING
+sub-criteria: 29
+tagged tests: <count>
 ```
 
 The file defines Given/When/Then sub-criteria for R01-R13. Acceptance criteria for P0/P1 infrastructure are precise now; later-phase criteria remain just coarse until P2/P1 work begins, unless P1 infrastructure makes a criterion testable here.
@@ -257,10 +261,8 @@ make lint test && python tools/trace_check.py && python tools/fetch_dataset.py -
 Expected:
 
 ```text
-lint: PASS
-tests: PASS
-trace: PASS
-dataset: PASS
+All checks pass; trace_check exits 0 and lists all 29 R01-R13 sub-criteria.
+The dataset verifier reports 5 PDF(s) verified.
 ```
 
 Stop here if the P0 command is not green; P1 may not be started.

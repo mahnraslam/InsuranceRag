@@ -11,4 +11,10 @@ def test_citation_serializes_with_provenance():
         citations=[Citation("doc-1", 4, "Coverage", "Verbatim excerpt", 0.91)],
     )
     payload = to_dict(response)
-    assert payload["citations"][0]["page"] == 4
+    assert payload["citations"][0] == {
+        "doc_id": "doc-1",
+        "page": 4,
+        "section": "Coverage",
+        "snippet": "Verbatim excerpt",
+        "score": 0.91,
+    }
