@@ -6,3 +6,4 @@ fastapi
 uvicorn
 structlog
 prometheus-client>=0.21,<1
+tokenizers>=0.15,<1.0
