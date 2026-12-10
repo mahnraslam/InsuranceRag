@@ -9,6 +9,27 @@ def _positive_int(name: str, default: int) -> int:
     return value
 
 
+def _non_negative_int(name: str, default: int) -> int:
+    value = int(os.getenv(name, str(default)))
+    if value < 0:
+        raise ValueError(f"{name} must be a non-negative integer")
+    return value
+
+
+def _positive_float(name: str, default: float) -> float:
+    value = float(os.getenv(name, str(default)))
+    if value <= 0.0:
+        raise ValueError(f"{name} must be a positive number")
+    return value
+
+
+def _non_negative_float(name: str, default: float) -> float:
+    value = float(os.getenv(name, str(default)))
+    if value < 0.0:
+        raise ValueError(f"{name} must be a non-negative number")
+    return value
+
+
 def _score(name: str, default: float) -> float:
     value = float(os.getenv(name, str(default)))
     if not 0.0 <= value <= 1.0:
@@ -39,6 +60,12 @@ class Settings:
     redis_url: str = "redis://redis:6379/0"
     abstain_min_score: float = 0.0
     max_inflight: int = 32
+    top_k: int = 5
+    max_output_tokens: int = 512
+    llm_timeout: float = 30.0
+    llm_max_retries: int = 2
+    llm_temperature: float = 0.0
+    max_context_chars: int = 12000
     llm_base_url: str = "http://mock-llm:8080/v1"
     llm_api_key: str = ""
     llm_model: str = "mock"
@@ -52,10 +79,23 @@ class Settings:
 
 
 def from_env() -> Settings:
+    groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
+    groq_model = os.getenv("GROQ_MODEL", "").strip()
+    llm_base_url = (
+        os.getenv("LLM_BASE_URL", "").strip()
+        or ("https://api.groq.com/openai/v1" if groq_api_key else "http://mock-llm:8080/v1")
+    ).rstrip("/")
+    llm_api_key = os.getenv("LLM_API_KEY", "").strip() or groq_api_key
+    llm_model = (
+        os.getenv("LLM_MODEL", "").strip()
+        or groq_model
+        or ("" if groq_api_key or "groq.com" in llm_base_url else "mock")
+    )
+
     return Settings(
         log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",
-        groq_api_key=os.getenv("GROQ_API_KEY", ""),
-        groq_model=os.getenv("GROQ_MODEL", ""),
+        groq_api_key=groq_api_key,
+        groq_model=groq_model,
         api_key=os.getenv("API_KEY", ""),
         qdrant_url=os.getenv("QDRANT_URL", "http://qdrant-node1:6333"),
         postgres_dsn=os.getenv(
@@ -71,9 +111,15 @@ def from_env() -> Settings:
         redis_url=os.getenv("REDIS_URL", "redis://redis:6379/0"),
         abstain_min_score=_score("ABSTAIN_MIN_SCORE", 0.0),
         max_inflight=_positive_int("MAX_INFLIGHT", 32),
-        llm_base_url=os.getenv("LLM_BASE_URL", "http://mock-llm:8080/v1").rstrip("/"),
-        llm_api_key=os.getenv("LLM_API_KEY", os.getenv("GROQ_API_KEY", "")),
-        llm_model=os.getenv("LLM_MODEL", os.getenv("GROQ_MODEL", "mock")),
+        top_k=_positive_int("TOP_K", 5),
+        max_output_tokens=_positive_int("MAX_OUTPUT_TOKENS", 512),
+        llm_timeout=_positive_float("LLM_TIMEOUT", 30.0),
+        llm_max_retries=_non_negative_int("LLM_MAX_RETRIES", 2),
+        llm_temperature=_non_negative_float("LLM_TEMPERATURE", 0.0),
+        max_context_chars=_positive_int("MAX_CONTEXT_CHARS", 12000),
+        llm_base_url=llm_base_url,
+        llm_api_key=llm_api_key,
+        llm_model=llm_model,
         pdf_min_chars_per_page=_positive_int("PDF_MIN_CHARS_PER_PAGE", 20),
         embedding_batch_url=os.getenv(
             "EMBEDDING_BATCH_URL",

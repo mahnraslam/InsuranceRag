@@ -1,6 +1,10 @@
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+ABSTENTION_ANSWER = (
+    "I cannot answer this question based on the available insurance policy documents."
+)
+
 
 @dataclass
 class Health:

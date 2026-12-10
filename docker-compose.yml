@@ -142,3 +142,116 @@ services:
         limits:
           cpus: "0.75"
           memory: 1G
+
+  retrieval:
+    build:
+      context: .
+      dockerfile: services/retrieval/Dockerfile
+    restart: unless-stopped
+    environment:
+      EMBEDDING_URL: http://embedding:8000
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant-node1:6333}
+      TOP_K: ${TOP_K:-5}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_QUERY_TEXT: ${LOG_QUERY_TEXT:-false}
+    networks: [rag_app, rag_data]
+    depends_on:
+      embedding:
+        condition: service_healthy
+      qdrant-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  generation:
+    build:
+      context: .
+      dockerfile: services/generation/Dockerfile
+    restart: unless-stopped
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      MAX_OUTPUT_TOKENS: ${MAX_OUTPUT_TOKENS:-512}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30.0}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.0}
+      MAX_CONTEXT_CHARS: ${MAX_CONTEXT_CHARS:-12000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [rag_app]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      API_KEY: ${API_KEY:-}
+      RETRIEVAL_URL: http://retrieval:8000
+      GENERATION_URL: http://generation:8000
+      TOP_K: ${TOP_K:-5}
+      ABSTAIN_MIN_SCORE: ${ABSTAIN_MIN_SCORE:-0.0}
+      MAX_INFLIGHT: ${MAX_INFLIGHT:-32}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30.0}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_QUERY_TEXT: ${LOG_QUERY_TEXT:-false}
+    networks: [rag_app]
+    depends_on:
+      retrieval:
+        condition: service_healthy
+      generation:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
