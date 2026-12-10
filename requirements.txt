@@ -5,3 +5,4 @@ pypdf
 fastapi
 uvicorn
 structlog
+prometheus-client>=0.21,<1

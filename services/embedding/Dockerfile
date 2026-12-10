@@ -9,10 +9,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     EMBEDDING_DIMENSIONS=384
 
 RUN pip install --no-cache-dir \
-    fastapi \
-    uvicorn \
-    fastembed \
-    structlog
+    fastapi==0.166.0 \
+    uvicorn==0.56.0 \
+    fastembed==0.9.1 \
+    structlog==26.1.0 \
+    prometheus-client==0.26.0
 
 COPY libs /app/libs
 COPY services/embedding /app/services/embedding

@@ -1,8 +1,8 @@
 # PLAN.md — Insurance Policy RAG with RAGOps
 
 > Spec-driven plan for **MLOps Assignment 03: Building a Scalable RAG System with RAGOps**.
-> Companion files: [`ACCEPTANCE_R01-R13.md`](./ACCEPTANCE_R01-R13.md) (testable sub-criteria), [`IMPLEMENTATION.md`](./IMPLEMENTATION.md) (task-level build spec).
-> Chain of authority: **Assignment → PLAN.md → ACCEPTANCE → IMPLEMENTATION.md → code + tests.**
+> Companion files: [`ACCEPTANCE_R01-R13.md`](./ACCEPTANCE_R01-R13.md) (testable sub-criteria), [`IMPLEMENTATION.md`](./IMPLEMENTATION.md) (P0/P1 tasks), [`IMPLEMENTATION_P2-P12.md`](./IMPLEMENTATION_P2-P12.md) (remaining phase tasks).
+> Chain of authority: **Assignment → PLAN.md → ACCEPTANCE → IMPLEMENTATION*.md → code + tests.**
 
 Status: `DRAFT v2` · Decisions in §4 are **LOCKED** unless listed as **PROVISIONAL** in §4.1. Change a locked decision only through an ADR (§0).
 

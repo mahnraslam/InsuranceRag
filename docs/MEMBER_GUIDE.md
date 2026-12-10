@@ -2,9 +2,9 @@
 
 This guide explains how to set up the project, choose a task, implement it, verify it, and submit the work. Use this repository in this order:
 
-1. Read `docs/PLAN (1).md`.
+1. Read `docs/PLAN.md`.
 2. Read `docs/ACCEPTANCE_R01-R13.md`.
-3. Read `docs/IMPLEMENTATION.md`.
+3. Read `docs/IMPLEMENTATION.md` for P0/P1 tasks or `docs/IMPLEMENTATION_P2-P12.md` for P2-P12 tasks.
 4. Implement only the task assigned to you.
 5. Run that task's tagged test red, implement, run green, run trace checks, and commit.
 
@@ -34,9 +34,10 @@ If package installation is blocked by your network or company policy, use the Py
 
 ## 2. Repository map
 
-- `docs/PLAN (1).md`: requirements, architecture, decisions, risks, and phases.
+- `docs/PLAN.md`: requirements, architecture, decisions, risks, and phases.
 - `docs/ACCEPTANCE_R01-R13.md`: testable R01-R13 sub-criteria.
 - `docs/IMPLEMENTATION.md`: P0/P1 tasks and their dependencies.
+- `docs/IMPLEMENTATION_P2-P12.md`: P2-P12 tasks, with detail refined at phase gates.
 - `libs/ragcommon/`: shared schemas, configuration, and logging.
 - `services/`: deployable service implementations.
 - `deploy/compose/`: Docker Compose configurations.
@@ -71,9 +72,10 @@ Do not treat `.venv/`, `.pytest_cache/`, `.ruff_cache/`, `__pycache__/`, `.env`,
 
 | File or folder | Purpose |
 |---|---|
-| `docs/PLAN (1).md` | Chain-of-authority plan: requirements, architecture, decisions, phases, risks, targets, and workstreams. |
+| `docs/PLAN.md` | Chain-of-authority plan: requirements, architecture, decisions, phases, risks, targets, and workstreams. |
 | `docs/ACCEPTANCE_R01-R13.md` | Given/When/Then sub-criteria for R01-R13. Tests use these exact sub-criterion IDs. |
 | `docs/IMPLEMENTATION.md` | Ordered implementation tasks for P0 and P1, including IDs, files, dependencies, and runnable completion checks. |
+| `docs/IMPLEMENTATION_P2-P12.md` | P2-P12 implementation tasks, dependencies, pass criteria, and phase-gate refinement. |
 | `docs/MEMBER_GUIDE.md` | Team setup, architecture, task workflow, Docker commands, commit rules, and completion criteria. |
 | `docs/adr/` | Future architecture decision records used only when a provisional or locked decision is formally changed. |
 
@@ -283,7 +285,7 @@ Credentials and raw query text are not logged by default.
 - Two abstention gates reduce LLM cost and prevent unsupported answers.
 - Mock-LLM runs are kept separate from real provider measurements.
 
-For exact locked decisions and rationales, read `docs/PLAN (1).md` section 4 and provisional decisions in section 4.1.
+For exact locked decisions and rationales, read `docs/PLAN.md` section 4 and provisional decisions in section 4.1.
 
 ## 4. Select work
 

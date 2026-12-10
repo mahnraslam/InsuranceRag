@@ -28,9 +28,3 @@ class EmbedResponse(BaseModel):
     normalized: bool = True
     duration_ms: float
     request_id: str
-
-
-class ErrorResponse(BaseModel):
-    code: str
-    message: str
-    request_id: str

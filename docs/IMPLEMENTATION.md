@@ -11,7 +11,7 @@ Task rules:
 - Dependencies are ordered; no task starts before its listed dependencies are complete.
 - P0 ends with the repository lint/test target green.
 - P1 begins with spike S1, which confirms or replaces D04 before cluster-dependent work.
-- P2 and later phases are intentionally omitted here; add their tasks after the relevant phase gates and spikes teach us more.
+- P2-P12 tasks are in [`IMPLEMENTATION_P2-P12.md`](./IMPLEMENTATION_P2-P12.md); refine later-phase detail at the phase gates described there.
 
 ## P0 - Foundations
 

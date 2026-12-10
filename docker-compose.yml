@@ -1,0 +1,51 @@
+name: insurance-rag
+
+include:
+  - path: ./deploy/compose/data.yml
+
+networks:
+  rag_app:
+    driver: bridge
+  rag_data:
+    driver: bridge
+
+x-embedding-resources: &embedding-resources
+  deploy:
+    resources:
+      limits:
+        cpus: "1.00"
+        memory: 1G
+
+x-embedding-service: &embedding-service
+  build:
+    context: .
+    dockerfile: services/embedding/Dockerfile
+  restart: unless-stopped
+  networks:
+    - rag_app
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+      ]
+    interval: 10s
+    timeout: 3s
+    retries: 5
+    start_period: 60s
+  <<: *embedding-resources
+
+services:
+  embedding:
+    <<: *embedding-service
+    environment:
+      EMBEDDING_MODE: online
+      SERVICE_NAME: embedding
+
+  embedding-batch:
+    <<: *embedding-service
+    environment:
+      EMBEDDING_MODE: batch
+      SERVICE_NAME: embedding-batch

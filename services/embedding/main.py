@@ -1,19 +1,23 @@
 from __future__ import annotations
 
 import time
-import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 
 from libs.ragcommon.logging import configure_logging
-from libs.ragcommon.schemas import Health, to_dict
+from libs.ragcommon.metrics import HttpMetrics, install_http_metrics
+from libs.ragcommon.service import (
+    error_response,
+    health_router,
+    install_request_id_middleware,
+)
 from services.embedding.config import EmbeddingSettings, from_env
+from services.embedding.metrics import install_embedding_metrics
 from services.embedding.model import EmbedderProtocol, FastEmbedder
-from services.embedding.schemas import EmbedRequest, EmbedResponse, ErrorResponse
+from services.embedding.schemas import EmbedRequest, EmbedResponse
 
 logger = structlog.get_logger(__name__)
 
@@ -22,30 +26,25 @@ def _get_request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "")
 
 
-def _error_response(
-    status_code: int,
-    code: str,
-    message: str,
-    request_id: str,
-) -> JSONResponse:
-    payload = ErrorResponse(code=code, message=message, request_id=request_id)
-    return JSONResponse(status_code=status_code, content=payload.model_dump())
-
-
 def create_app(
     settings: EmbeddingSettings | None = None,
+    deps: EmbedderProtocol | None = None,
+    *,
     embedder: EmbedderProtocol | None = None,
 ) -> FastAPI:
+    if deps is not None and embedder is not None:
+        raise ValueError("Provide either deps or embedder, not both")
     cfg = settings or from_env()
+    injected_embedder = embedder or deps
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         configure_logging(cfg.log_level)
         app.state.settings = cfg
         app.state.ready = False
-        app.state.embedder = embedder
+        app.state.embedder = injected_embedder
         try:
-            active_embedder = embedder or FastEmbedder(
+            active_embedder = injected_embedder or FastEmbedder(
                 model_name=cfg.model_name,
                 dimensions=cfg.dimensions,
                 query_prefix=cfg.query_prefix,
@@ -74,70 +73,55 @@ def create_app(
         app.state.ready = False
 
     app = FastAPI(title="InsuranceRAG Embedding Service", lifespan=lifespan)
-
-    @app.middleware("http")
-    async def request_id_middleware(request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
-        request.state.request_id = request_id
-        structlog.contextvars.clear_contextvars()
-        structlog.contextvars.bind_contextvars(
-            request_id=request_id,
-            service=cfg.service_name,
+    install_request_id_middleware(app, cfg.service_name)
+    http_metrics: HttpMetrics = install_http_metrics(app, cfg.service_name)
+    embedding_metrics = install_embedding_metrics(http_metrics.registry, cfg.service_name)
+    app.include_router(
+        health_router(
+            cfg.service_name,
+            lambda: getattr(app.state, "ready", False),
         )
-        try:
-            response = await call_next(request)
-            response.headers["X-Request-ID"] = request_id
-            return response
-        finally:
-            structlog.contextvars.clear_contextvars()
-
-    @app.get("/health")
-    def health(request: Request) -> JSONResponse:
-        if not getattr(request.app.state, "ready", False):
-            return JSONResponse(
-                status_code=503,
-                content=to_dict(Health(status="not_ready", service=cfg.service_name)),
-            )
-        return JSONResponse(
-            status_code=200,
-            content=to_dict(Health(status="ok", service=cfg.service_name)),
-        )
+    )
 
     @app.post("/embed", response_model=EmbedResponse)
     def embed(payload: EmbedRequest, request: Request):
         request_id = _get_request_id(request)
+
+        def embedding_error(status: int, code: str, message: str):
+            embedding_metrics.errors_total.labels(
+                service=cfg.service_name,
+                code=code,
+            ).inc()
+            return error_response(status, code, message, request_id)
+
         active_embedder: EmbedderProtocol | None = getattr(request.app.state, "embedder", None)
         if not getattr(request.app.state, "ready", False) or active_embedder is None:
-            return _error_response(
-                status_code=503,
-                code="model_not_ready",
-                message="Embedding model is not ready",
-                request_id=request_id,
-            )
+            return embedding_error(503, "model_not_ready", "Embedding model is not ready")
 
         if len(payload.texts) > cfg.max_batch_size:
-            return _error_response(
-                status_code=422,
-                code="batch_too_large",
-                message=(
+            return embedding_error(
+                422,
+                "batch_too_large",
+                (
                     f"Batch size {len(payload.texts)} exceeds max_batch_size {cfg.max_batch_size}"
                 ),
-                request_id=request_id,
             )
 
         for idx, text in enumerate(payload.texts):
             if len(text) > cfg.max_text_chars:
-                return _error_response(
-                    status_code=422,
-                    code="text_too_long",
-                    message=(
+                return embedding_error(
+                    422,
+                    "text_too_long",
+                    (
                         f"texts[{idx}] length {len(text)} exceeds max_text_chars "
                         f"{cfg.max_text_chars}"
                     ),
-                    request_id=request_id,
                 )
 
         started = time.perf_counter()
+        embedding_metrics.batch_size.labels(service=cfg.service_name).observe(
+            len(payload.texts)
+        )
         try:
             vectors = active_embedder.embed(payload.texts, input_type=payload.input_type)
         except ValueError as exc:
@@ -147,12 +131,7 @@ def create_app(
                 batch_size=len(payload.texts),
                 error=str(exc),
             )
-            return _error_response(
-                status_code=422,
-                code="invalid_input",
-                message=str(exc),
-                request_id=request_id,
-            )
+            return embedding_error(422, "invalid_input", str(exc))
         except Exception as exc:
             logger.error(
                 "embedding_inference_failed",
@@ -160,14 +139,17 @@ def create_app(
                 batch_size=len(payload.texts),
                 error=str(exc),
             )
-            return _error_response(
-                status_code=500,
-                code="embedding_failed",
-                message="Embedding inference failed",
-                request_id=request_id,
+            return embedding_error(500, "embedding_failed", "Embedding inference failed")
+        finally:
+            embedding_metrics.duration_seconds.labels(service=cfg.service_name).observe(
+                time.perf_counter() - started
             )
 
         duration_ms = round((time.perf_counter() - started) * 1000.0, 3)
+        embedding_metrics.texts_total.labels(
+            service=cfg.service_name,
+            input_type=payload.input_type,
+        ).inc(len(payload.texts))
         log_fields: dict[str, object] = {
             "input_type": payload.input_type,
             "batch_size": len(payload.texts),

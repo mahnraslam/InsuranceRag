@@ -5,12 +5,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.py[cod]
-reports/*
-!reports/spikes/
-reports/spikes/*
-!reports/spikes/*.md
-!reports/reliability/
-reports/reliability/*
-!reports/reliability/*.md
-eval/results/
-loadtest/results/
+**/raw/
+*.log
