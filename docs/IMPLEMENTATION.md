@@ -1,6 +1,6 @@
 # IMPLEMENTATION.md - Task-Level Build Spec
 
-Status: `P0/P1 only`
+Status: `P0/P1/P2`
 
 Chain of authority: `PLAN.md -> ACCEPTANCE_R01-R13.md -> IMPLEMENTATION.md -> code + tests`
 
@@ -466,3 +466,101 @@ lint/test: PASS
 ```
 
 Stop and replace D04 through an ADR if S1 did not prove the 3-node design. Do not proceed to P2/P3 until this milestone is green.
+
+## P2 - Embedding Service
+
+### T-P2-01  Embedding service config, schemas, and FastEmbed wrapper
+
+**IDs:** R02, R14, R18, R26, D01, D02, D12
+
+**Reads:** PLAN §§3.1, 4 D01/D02/D12, `ACCEPTANCE_R01-R13.md` R02.b
+
+**Files:** `services/embedding/__init__.py`, `services/embedding/config.py`, `services/embedding/schemas.py`, `services/embedding/model.py`
+
+**Depends on:** T-P0-08
+
+**Done when:**
+
+```powershell
+pytest -q tests/unit/test_embedding_service.py -k "config or schema or model"
+```
+
+Expected:
+
+```text
+unit tests for embedding config, validation schemas, and model wrapper: PASS
+```
+
+Configure `BAAI/bge-small-en-v1.5` (384-d, cosine, L2-normalized), query-only instruction prefix, document mode without prefix, and deployment-mode settings (`embedding` vs `embedding-batch`).
+
+### T-P2-02  Embedding FastAPI app, endpoints, logging, and error handling
+
+**IDs:** R02, R11, R14, R17, R19, R26, D01, D02, D12
+
+**Reads:** PLAN §§3.1, 3.2, 4 D01/D02/D12, 6 P2
+
+**Files:** `services/embedding/main.py`, `tests/unit/test_embedding_service.py`
+
+**Depends on:** T-P2-01
+
+**Done when:**
+
+```powershell
+pytest -q tests/unit/test_embedding_service.py
+```
+
+Expected:
+
+```text
+all embedding unit tests: PASS
+```
+
+Expose `GET /health` (readiness-gated on model startup/warm-up) and `POST /embed` (`query` and `document` modes, batch support, validation for empty/blank/oversized inputs, `X-Request-ID` propagation, structured JSON logs with `LOG_QUERY_TEXT=false` by default).
+
+### T-P2-03  Embedding container image with baked model
+
+**IDs:** R14, R18, D01, D02
+
+**Reads:** PLAN §§3.1, 4 D01/D02
+
+**Files:** `services/embedding/Dockerfile`
+
+**Depends on:** T-P2-02
+
+**Done when:**
+
+```powershell
+docker build -f services/embedding/Dockerfile -t insurance-rag-embedding:local .
+```
+
+Expected:
+
+```text
+image builds with BAAI/bge-small-en-v1.5 pre-baked into FASTEMBED_CACHE_PATH and runs 1 uvicorn worker
+```
+
+### T-P2-04  P2 real-model verification and milestone
+
+**IDs:** R02, R14, R18, D02
+
+**Reads:** PLAN §6 P2 exit criteria, `ACCEPTANCE_R01-R13.md` R02.b
+
+**Files:** `tests/integration/test_embedding_model.py`, `pyproject.toml`
+
+**Depends on:** T-P2-02
+
+**Done when:**
+
+```powershell
+make lint
+pytest -q tests/unit/test_embedding_service.py
+RUN_REAL_MODEL_TESTS=1 pytest -q -m integration tests/integration/test_embedding_model.py
+```
+
+Expected:
+
+```text
+ruff: PASS
+unit tests: PASS
+R02.b real-model 384-d normalized query/document tests: PASS
+```
