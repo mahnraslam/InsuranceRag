@@ -15,7 +15,7 @@ from services.ingestion.errors import (
     ScannedNoTextError,
 )
 
-OCR_RENDER_SCALE = 2.0
+OCR_RENDER_SCALE = 3.0
 
 
 @dataclass(frozen=True)
