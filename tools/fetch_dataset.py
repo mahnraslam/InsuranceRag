@@ -21,9 +21,13 @@ def verify(manifest: dict, manifest_path: Path) -> int:
         if not relative.exists():
             print(f"MISSING {document['path']}")
             return 1
-        digest = hashlib.sha256(relative.read_bytes()).hexdigest()
+        content = relative.read_bytes()
+        digest = hashlib.sha256(content).hexdigest()
         if digest != document["sha256"]:
             print(f"HASH_MISMATCH {document['path']}")
+            return 1
+        if "size" in document and len(content) != document["size"]:
+            print(f"SIZE_MISMATCH {document['path']}")
             return 1
     print("manifest: PASS")
     print(f"{len(documents)} PDF(s) verified")

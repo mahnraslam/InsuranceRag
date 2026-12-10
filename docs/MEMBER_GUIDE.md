@@ -352,11 +352,11 @@ python eval/validate_dataset.py --dataset eval/dataset/questions.jsonl --dev eva
 
 On Windows where `make` is unavailable, run the equivalent Python commands above. Do not report P0 complete if only `make lint test` works on one member's machine.
 
-Current P0 external blocker:
+Dataset status:
 
-- `data/manifest.json` has no confirmed instructor-approved dataset snapshot.
-- Do not invent URLs or hashes.
-- Ask the team lead or instructor to confirm the snapshot, then replace `unconfirmed` and add the verified entries.
+- The UBL policy-wording PDFs listed in `data/manifest.json` are downloaded to `data/policies/`.
+- The manifest currently records five product lines and SHA-256 hashes.
+- Before relying on it for instructor grading, confirm that this exact UBL snapshot was approved.
 
 ## 7. P1 workflow
 
